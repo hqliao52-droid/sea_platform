@@ -26,15 +26,6 @@ def start_background_workers() -> None:
         [python, str(ROOT_DIR / "worker" / "rss_result_execute_worker.py")],
     )
 
-    celery_cmd = [
-        python, "-m", "celery",
-        "-A", "app.tasks.celery_app",
-        "worker", "-l", "info",
-    ]
-    if sys.platform == "win32":
-        celery_cmd.append("--pool=solo")   # Windows 没有 fork，prefork 池不可用
-    _start("celery-worker", celery_cmd)
-
 
 def stop_background_workers() -> None:
     for proc in _children:

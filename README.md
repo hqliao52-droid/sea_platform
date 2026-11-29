@@ -140,7 +140,7 @@ sea_platform/
 │   ├── config/                # 配置与连接：settings、PG、Redis、RabbitMQ、Qdrant、LLM
 │   ├── core/                  # 调度器、当前用户依赖
 │   ├── crawler/               # RSS 抓取与解析
-│   ├── tasks/                 # 异步任务（原 Celery 链路，已弃用待移除）
+│   ├── tasks/                 # 异步任务
 │   ├── factory/               # Agent 装配工厂
 │   │   ├── agent/             #   AgentFactory：模型 / 工具 / 中间件 / 子代理 / 后端
 │   │   ├── tools/             #   web_search、web_fetch、image_search、引用文章工具
@@ -216,8 +216,6 @@ docker compose -f docker-dev-compose.yml up -d --build
 | RabbitMQ | `sea_rabbitmq_dev` | `5673` / 控制台 `15673` |
 | Qdrant | `sea_qdrant_dev` | `6333` / `6334` |
 | RSS Worker | — | 无 |
-
-> ⚠️ 开发编排里 `celery_worker` 处于**注释状态**，后续会彻底移除。对话请走 `/chatMessage/ws/chat_with_ai` 直连 Agent（见方式 C）。
 
 #### 方式 B：Docker Compose（生产）
 
@@ -396,16 +394,12 @@ Compose 只覆盖了部分连接变量（如 `PG_HOST`、`PG_PORT` 会被改成�
 | PUT | `/session/new_session` | ✅ | 新建会话（空会话复用） |
 | PUT | `/session/new_session_thread` | ✅ | 新建会话并生成 `thread_id`（LangGraph 用） |
 | GET | `/chatMessage/get_by_session_id` | — | 会话历史消息 |
-| PUT | `/chatMessage/insert_message` | — | ⚠️ 已弃用：写入用户消息并提交 Celery 任务，返回 `task_id` |
-| GET | `/chatMessage/chat_stream/{task_id}` | — | ⚠️ 已弃用：**SSE** 读取 Celery 链路的增量内容 |
-| WS | `/chatMessage/ws/chat/{task_id}` | — | ⚠️ 已弃用：WebSocket 轮询 Redis 增量 |
 | WS | `/chatMessage/ws/chat_with_ai` | — | WebSocket 直连 Agent，流式对话（推荐） |
 | POST | `/llm/llm_stream_test` | ✅ | 直连 Agent 的 SSE 调试接口 |
 
 **流式协议说明**
 
 - WebSocket Agent 消息体含 `status` 字段：`analyzing`（思考中）、`retrieving`（调用工具）、`generating`（生成中）、`done`、`exception`；`trace_id` 用于串联 Langfuse 追踪。
-- 上述 `[[END]]` / `[[ERROR]]` 结束标记仅属于已弃用的 Celery 流式链路；新接入请使用 `ws/chat_with_ai`。
 - `/llm/llm_stream_chat` 为占位接口，暂未实现。
 
 ### 文件、配置与邮件
@@ -485,8 +479,6 @@ sequenceDiagram
 
 对话统一走 **直连 Agent**：`WS /chatMessage/ws/chat_with_ai`（推荐）或 `POST /llm/llm_stream_test`。进程内流式输出，支持工具调用与思考过程，LangGraph checkpointer 持久化上下文，消息在 service 层统一落库。
 
-> 原 `/chatMessage/insert_message` → Celery → Redis → SSE 轮询的异步链路已**弃用**：一是任务函数为 `async def`，Celery 不会 await 协程；二是多一跳队列对时延与资源开销影响明显。相关代码与 `celery_worker` 服务将在后续迭代中移除。
-
 Agent 装配在 `AgentFactory` 中完成，采用工厂模式按需拼装：
 
 - **模型**：OpenAI 兼容客户端；DeepSeek 走子类补丁，保留 `reasoning_content` 以支持 thinking 模式下的工具调用续跑。
@@ -534,7 +526,6 @@ logger.opt(exception=True).error("保存文件失败 | filename={!r}", filename)
 ## 已知限制与规划
 
 - **向量检索未接入**：`app/rag/{chunk,embeddings,rerank}` 与 Qdrant 目前只有配置骨架，语义检索尚未实现，当前「RAG」实质是按 `news_id` 精确取回文章。
-- **Celery 正在下线**：`app/tasks/` 与 compose 中的 `celery_worker` 已弃用，仅保留代码与依赖待后续迭代清理；请勿在新功能中依赖该链路。
 - **无自动化测试**：仓库暂未包含单元测试与 CI 流水线。
 - **部分查询接口未鉴权**：会话列表、历史消息等接口仅按 `user_id` / `session_id` 查询，生产环境需补充越权校验。
 - **生产编排绑定固定主机路径**：`docker-compose.yml` 的数据卷为 `/home/ubuntu/data/*`，换环境需修改。

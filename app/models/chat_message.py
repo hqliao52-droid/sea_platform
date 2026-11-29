@@ -24,6 +24,7 @@ class ChatMessage(Base):
         comment="引用消息ID 如果是LLM的回答，就不能置空，并且对应值是回复的消息的ID",
     )
     role = Column(String(16), nullable=False, comment="角色")
+    reasoning_content = Column(Text, nullable=True, comment="模型思考内容")
     content = Column(Text, nullable=False, comment="消息内容")
     reasoning_content = Column(Text, nullable=True, comment="推理内容")
     llm_refer_data = Column(JSONB, nullable=True, comment="引用资料")

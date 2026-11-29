@@ -17,6 +17,7 @@ class ChatMessageSchema(BaseModel):
     role: Optional[str] = Field(None, description="角色")
     message_type: Optional[int] = Field(None, description="1用户 2机器人 3系统 4工具")
     content: Optional[str] = Field(None, description="消息内容")
+    reasoning_content: Optional[str] = Field(None, description="模型思考内容")
     llm_refer_data: Optional[List[str]] = Field(None, description="引用资料")
     llm_refer_data_id: Optional[list] = Field(None, description="引用资料ID")
     status: Optional[str] = Field(0, description="消息状态 done/streaming/exception")

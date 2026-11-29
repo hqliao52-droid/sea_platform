@@ -13,7 +13,6 @@ dependencies = [
     "beautifulsoup4==4.12.3",
     "black==24.8.0",
     "bleach==6.4.0",
-    "celery==5.4.0",
     "crawl4ai>=0.9.5",
     "cryptography==50.0.0",
     "ddgs==9.16.0",

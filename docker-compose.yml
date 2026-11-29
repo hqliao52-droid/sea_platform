@@ -205,47 +205,6 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  celery_worker:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    container_name: sea_ai_celery
-    command: celery -A app.tasks.celery_app worker -l info --concurrency=4
-    depends_on:
-      - postgres
-      - rabbitmq
-      - redis
-    env_file:
-      - .env
-    environment:
-      TZ: Asia/Shanghai
-      PG_HOST: postgres
-      PG_PORT: 5432
-      PG_USER: ${PG_USER:-postgres}
-      PG_PASSWORD: ${PG_PASSWORD:-postgres}
-      PG_DB: ${PG_DB:-postgres}
-      REDIS_HOST: redis
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
-    restart: always
-    deploy:
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 512M
-        reservations:
-          cpus: '0.3'
-          memory: 256M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    volumes:
-      - ./attach:/app/attach
-      - ./logs:/app/logs
-
 # 注意：因为使用了宿主机绝对路径，不再需要定义volumes
 volumes:
   playwright-cache:
