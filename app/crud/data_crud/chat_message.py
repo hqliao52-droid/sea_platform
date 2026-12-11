@@ -22,9 +22,12 @@ class ChatMessageCRUD(BaseCRUD):
         return messages
 
     async def get_chat_message_by_session_id(
-        self, db: AsyncSession, session_id: int
+        self, db: AsyncSession, session_id: int, user_id: int
     ) -> Optional[List[ChatMessage]]:
-        stmt = select(ChatMessage).where(ChatMessage.session_id == session_id).order_by(asc(ChatMessage.id))
+        stmt = select(ChatMessage).where(
+            ChatMessage.session_id == session_id,
+            ChatMessage.user_id == user_id
+        ).order_by(asc(ChatMessage.id))
         result = await db.execute(stmt)
         messages: List[ChatMessage] = result.scalars().all()
         return messages

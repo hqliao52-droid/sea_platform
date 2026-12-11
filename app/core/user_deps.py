@@ -14,6 +14,26 @@ redis = RedisConfig()
 user_service = UserService()
 
 
+async def get_user_by_token(token: str | None) -> UserModel | None:
+    """校验 token 并返回用户，任一环节失败返回 None（不抛 HTTPException）。
+
+    与 get_current_user 同一套校验链：Redis 黑名单 -> JWT 验签 -> 查用户。
+    供 WebSocket 等无法使用 HTTPBearer 依赖的场景使用。
+    """
+    if not token:
+        return None
+    if await redis.check_black_list_token(token):
+        logger.warning("token 已在黑名单中")
+        return None
+    payload = verify_token(token)
+    if not payload:
+        return None
+    user_id = payload.get("sub")
+    if not user_id:
+        return None
+    return await user_service.get_user_by_id(int(user_id))
+
+
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
 ) -> UserModel:

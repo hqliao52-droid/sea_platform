@@ -101,7 +101,7 @@ class ChatSessionOperator:
                 if chat_session:  # 存在会话，进一步查询该会话是否为空消息
                     has_msg = (
                         await self.chat_message_curd.get_chat_message_by_session_id(
-                            db, chat_session.id
+                            db, chat_session.id, user_id
                         )
                     )
                     if not has_msg:  # 空会话，直接返回该会话信息

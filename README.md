@@ -390,15 +390,16 @@ Compose 只覆盖了部分连接变量（如 `PG_HOST`、`PG_PORT` 会被改成�
 
 | 方法 | 路径 | 鉴权 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/session/get_sessions` | — | 按 `user_id` 查会话列表 |
+| GET | `/session/get_sessions` | ✅ | 查当前用户的会话列表 |
 | PUT | `/session/new_session` | ✅ | 新建会话（空会话复用） |
 | PUT | `/session/new_session_thread` | ✅ | 新建会话并生成 `thread_id`（LangGraph 用） |
-| GET | `/chatMessage/get_by_session_id` | — | 会话历史消息 |
-| WS | `/chatMessage/ws/chat_with_ai` | — | WebSocket 直连 Agent，流式对话（推荐） |
+| GET | `/chatMessage/get_by_session_id` | ✅ | 会话历史消息（仅返回当前用户自己的消息） |
+| WS | `/chatMessage/ws/chat_with_ai` | ✅ 首帧 token | WebSocket 直连 Agent，流式对话（推荐） |
 | POST | `/llm/llm_stream_test` | ✅ | 直连 Agent 的 SSE 调试接口 |
 
 **流式协议说明**
 
+- WS 鉴权：首帧 JSON 在 `ChatMsg` 基础上带 `token` 字段（登录 JWT），如 `{"token": "<jwt>", "query": "...", "user_id": 1, "session_id": 2}`。服务端校验链与 HTTP 一致（黑名单 → 验签 → 查用户）；`user_id` 以 token 身份为准（客户端传值被覆盖），`session_id` 必须属于当前用户。token 无效、首帧格式错误或会话不属于当前用户时，连接以 `1008` 关闭。
 - WebSocket Agent 消息体含 `status` 字段：`analyzing`（思考中）、`retrieving`（调用工具）、`generating`（生成中）、`done`、`exception`；`trace_id` 用于串联 Langfuse 追踪。
 - `/llm/llm_stream_chat` 为占位接口，暂未实现。
 

@@ -40,3 +40,13 @@ class ChatMsg(BaseModel):
     session_id: Optional[int] = None
     news_ids: Optional[List[int]] = None
     files: Optional[List[str]] = None
+
+
+class WSChatMsg(ChatMsg):
+    """WS /chatMessage/ws/chat_with_ai 的首帧请求。
+
+    浏览器 WebSocket 无法设置 Authorization 头，token 通过首帧 JSON 传入；
+    服务端校验通过后，user_id 以 token 中的身份为准，token 字段随即清空。
+    """
+
+    token: Optional[str] = Field(None, description="登录 JWT，与 HTTP Bearer Token 相同")

@@ -43,9 +43,7 @@ async def insert_config(
     config.user_id = user_info.id
     try:
         config_model = await service.insert(config)
-
-        response_data = Result.success(data=config_model)
-        return Result.success(data=response_data)
+        return Result.success(data=config_model)
     except ValueError as e:
         # 如果映射失败（通常是因为 Schema 字段和 Model 属性名不匹配），捕获异常
         error_msg = Result.format_validation_error(e)

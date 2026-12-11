@@ -48,13 +48,13 @@ class ChatMessageOperator:
                 return None
 
     async def get_chat_message_by_session_id(
-        self, session_id: int
+        self, session_id: int, user_id: int
     ) -> List[ChatMessage]:
         async with AsyncSessionLocal() as db:
             try:
                 chat_message = (
                     await self.chat_message_curd.get_chat_message_by_session_id(
-                        db, session_id
+                        db, session_id, user_id
                     )
                 )
                 return chat_message
