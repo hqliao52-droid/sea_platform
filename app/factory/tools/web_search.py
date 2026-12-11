@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 
 from langchain_core.tools import BaseTool, tool
 
@@ -22,33 +21,27 @@ def _make_tavily_tool(api_key: str) -> BaseTool:
             n: Number of results to return. Increase for complex topics.
         """
         try:
-            from langchain_community.retrievers import TavilySearchAPIRetriever
+            from tavily import AsyncTavilyClient
         except ImportError as exc:
             raise ImportError(
-                "langchain-community and tavily-python are required. "
-                "Install with: uv add langchain-community tavily-python"
+                "tavily-python is required. Install with: uv add tavily-python"
             ) from exc
 
         logger.debug('Tavily search: "{}" (n={})', query, n)
-        # 注意：TavilySearchAPIRetriever 的字段名是 api_key（不是 tavily_api_key），
-        # 而 LangChain 的 BaseModel 配置为 extra="ignore"，写成 tavily_api_key 会被
-        # 静默丢弃，导致回落到 os.environ["TAVILY_API_KEY"] 并抛 KeyError。
-        # .env 只被 pydantic-settings 读进 Settings，不会写入 os.environ，故这里兜底一次。
-        os.environ.setdefault("TAVILY_API_KEY", api_key)
-        retriever = TavilySearchAPIRetriever(
-            k=n,
-            api_key=api_key,
-        )
-        loop = asyncio.get_running_loop()
-        docs = await loop.run_in_executor(None, retriever.invoke, query)
+        # 直连 tavily-python SDK（原生 async），不再经过已停止维护的
+        # langchain-community 封装；api_key 显式传入，无需环境变量兜底。
+        async with AsyncTavilyClient(api_key=api_key) as client:
+            response = await client.search(
+                query, max_results=n, search_depth="basic"
+            )
 
         results = [
             {
-                "title": doc.metadata.get("title", ""),
-                "url": doc.metadata.get("source", ""),
-                "content": doc.page_content,
+                "title": item.get("title", ""),
+                "url": item.get("url", ""),
+                "content": item.get("content", ""),
             }
-            for doc in docs
+            for item in response.get("results", [])
         ]
         logger.debug("Tavily search returned {} results", len(results))
         return results
@@ -69,26 +62,30 @@ def _make_duckduckgo_tool() -> BaseTool:
             n: Number of results to return. Increase for complex topics.
         """
         try:
-            from langchain_community.tools import DuckDuckGoSearchResults
+            from ddgs import DDGS
         except ImportError as exc:
             raise ImportError(
-                "langchain-community and duckduckgo-search are required. "
-                "Install with: uv add langchain-community duckduckgo-search"
+                "ddgs is required. Install with: uv add ddgs"
             ) from exc
 
         logger.debug('DuckDuckGo search: "{}" (n={})', query, n)
-        ddg = DuckDuckGoSearchResults(num_results=n, output_format="list")
-        loop = asyncio.get_running_loop()
-        raw = await loop.run_in_executor(None, ddg.invoke, query)
 
-        # raw is list[dict] with keys: snippet, title, link
+        # ddgs 9.x 只有同步接口，放到线程池里执行
+        def _search() -> list[dict]:
+            with DDGS() as ddgs:
+                return ddgs.text(query, max_results=n)
+
+        loop = asyncio.get_running_loop()
+        raw = await loop.run_in_executor(None, _search)
+
+        # ddgs 返回 list[dict]，键为 title / href / body
         results = [
             {
                 "title": item.get("title", ""),
-                "url": item.get("link", ""),
-                "content": item.get("snippet", ""),
+                "url": item.get("href", ""),
+                "content": item.get("body", ""),
             }
-            for item in (raw if isinstance(raw, list) else [])
+            for item in raw
         ]
         logger.debug("DuckDuckGo search returned {} results", len(results))
         return results
