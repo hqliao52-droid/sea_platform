@@ -97,9 +97,10 @@ class LoguruLoggerManager:
         self.logger.add(
             access_log_dir / f"{self.set_file_name("access")}.log", 
             level="INFO",
-            rotation="500 MB", 
+            format=color_format,
+            rotation="50 MB", 
             compression="zip", 
-            serialize=True,
+            serialize=False,
             filter=self.all_log_filter, 
             enqueue=True, 
             encoding="utf-8",
@@ -116,14 +117,14 @@ class LoguruLoggerManager:
             encoding="utf-8",
             backtrace=True, 
             diagnose=True,
-            rotation="500 MB", 
+            rotation="50 MB", 
             compression="zip"
         )
 
         self.logger.add(
             error_log_dir / f"{self.set_file_name("error")}.log", 
             level="ERROR",
-            rotation="500 MB", 
+            rotation="50 MB", 
             compression="zip", 
             serialize=True,
             filter=self.all_log_filter, 
