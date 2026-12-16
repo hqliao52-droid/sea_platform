@@ -111,12 +111,13 @@ class AIService:
                 message_type=MsgType.USER.value,
                 content=request.query,
                 llm_refer_data_id=request.news_ids,
+                llm_refer_data=request.news_titles,
                 status=AIStatus.DONE.value
             )
         )
         user_query = request.query
-        if request.news_ids:
-            user_query += f"【引用了几篇材料：ids={request.news_ids}】"
+        if request.news_ids and request.news_titles:
+            user_query += f"【引用了几篇材料：ids={request.news_ids}】titles={request.news_titles}"
         history_msgs = await self.build_history(user_query, request.files)
         system_prompt = agent_prompt.base_service_system_prompt()
         messages = {

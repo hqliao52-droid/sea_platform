@@ -39,6 +39,7 @@ class ChatMsg(BaseModel):
     user_id: int
     session_id: Optional[int] = None
     news_ids: Optional[List[int]] = None
+    news_titles: Optional[List[str]] = None
     files: Optional[List[str]] = None
 
 
