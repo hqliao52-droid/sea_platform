@@ -135,7 +135,7 @@ class BuildChatMessage:
         files = files or []
         urls = []
         for url in files:
-            if not url.startswith("http", "https"):
+            if not url.startswith(("http", "https")):
                 logger.warning(f"用户({user_id})上传的文件路径错误(非http/https)：{url}")
             urls.append(url)
         msg.files = urls
