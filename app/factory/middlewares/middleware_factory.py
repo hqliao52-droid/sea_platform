@@ -58,7 +58,7 @@ class MiddlewareFactory(BaseFactory):
                             keep=settings.CONTEXT_EDITING_CLEAR_TOOL_USES_KEEP,
                             clear_tool_inputs=settings.CONTEXT_EDITING_CLEAR_TOOL_USES_INPUTS,
                             exclude_tools=settings.CONTEXT_EDITING_CLEAR_TOOL_USES_EXCLUDE_TOOLS,
-                            placeholders=settings.CONTEXT_EDITING_CLEAR_TOOL_USES_PLACEHOLDERS
+                            placeholder=settings.CONTEXT_EDITING_CLEAR_TOOL_USES_PLACEHOLDERS
                         )
                     ],
                     token_count_method=settings.CONTEXT_EDITING_TOKEN_COUNT_METHOD
