@@ -71,9 +71,9 @@ class MiddlewareFactory(BaseFactory):
             for rule in settings.PII_RULES:
                 middlewares.append(
                     PIIMiddleware(
-                        rule.type,
-                        strategy=rule.strategy,
-                        detector=rule.detector,
+                        rule.get("type"),
+                        strategy=rule.get("strategy"),
+                        detector=rule.get("detector"),
                         apply_to_input=pii_config.apply_to_input,
                         apply_to_output=pii_config.apply_to_output,
                         apply_to_tool_results=pii_config.apply_to_tool_results
