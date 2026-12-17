@@ -42,7 +42,7 @@ class MiddlewareFactory(BaseFactory):
         return path.replace("{workspace_root}", str(BASE_DIR))
 
 
-    def create(self, ) -> list[AgentMiddleware]:
+    def create(self, mode: str = "chat") -> list[AgentMiddleware]:
         middlewares: list[AgentMiddleware] = []
 
         middlewares.append(DanglingToolCallMiddleware())
@@ -65,16 +65,6 @@ class MiddlewareFactory(BaseFactory):
                 )
             )
 
-        # 文件搜索中间件 搜索文件
-        if settings.FILESYSTEM_FILE_SEARCH_ENABLED:
-            middlewares.append(
-                FilesystemFileSearchMiddleware(
-                    root_path=self._render_runtime_path(settings.FILESYSTEM_FILE_SEARCH_ROOT_PATH),
-                    use_ripgrep=settings.FILESYSTEM_FILE_SEARCH_USE_RIPGREP,
-                    max_file_size_mb=settings.FILESYSTEM_FILE_SEARCH_MAX_FILE_SIZE_MB
-                )
-            )
-
         # PII 中间件 检测 PII
         if settings.PII_ENABLED:
             pii_config = AppPIIRuleConfig()
@@ -92,4 +82,19 @@ class MiddlewareFactory(BaseFactory):
 
         middlewares.append(DynamicEnvironmentMiddleware())
 
+        if mode == "agent":
+            self.append_middlewares_with_agent(middlewares)
+
         return middlewares
+
+    def append_middlewares_with_agent(self, middlewares: list):
+        # 文件搜索中间件 搜索文件
+        if settings.FILESYSTEM_FILE_SEARCH_ENABLED:
+            middlewares.append(
+                FilesystemFileSearchMiddleware(
+                    root_path=self._render_runtime_path(settings.FILESYSTEM_FILE_SEARCH_ROOT_PATH),
+                    use_ripgrep=settings.FILESYSTEM_FILE_SEARCH_USE_RIPGREP,
+                    max_file_size_mb=settings.FILESYSTEM_FILE_SEARCH_MAX_FILE_SIZE_MB
+                )
+            )
+

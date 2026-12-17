@@ -131,14 +131,16 @@ class AgentFactory(BaseFactory):
         final_prompt = f"{agent_prompt.safe_system_prompt()} \n" + system_prompt
 
         if chat_mode == "chat":
+            chat_middlewares = self.middlewares_factory.create()
             return create_agent(
                 model=model,
                 tools=tools,
+                middleware=chat_middlewares,
                 system_prompt=final_prompt,
                 checkpointer=checkpointer,
             ).with_config({"recursion_limit": 1000})
 
-        middlewares = self.middlewares_factory.create()
+        middlewares = self.middlewares_factory.create(mode="agent")
         subagents = self.subagents_factory.create()
         backend = self.backend_factory.create(settings.BACKEND_NAME)
 
