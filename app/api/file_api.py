@@ -47,6 +47,7 @@ async def upload_file(
             cost_ms,
             result.get("url"),
         )
+    result = {**result, "content_type": file.content_type}
     return Result.success(result)
 
 
