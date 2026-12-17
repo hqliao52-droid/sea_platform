@@ -110,6 +110,7 @@ class AIService:
                 user_id=request.user_id,
                 message_type=MsgType.USER.value,
                 content=request.query,
+                files=request.files,
                 llm_refer_data_id=request.news_ids,
                 llm_refer_data=request.news_titles,
                 status=AIStatus.DONE.value

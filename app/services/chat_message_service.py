@@ -60,7 +60,7 @@ class ChatMessageOperator:
                 return chat_message
             except Exception as e:
                 logger.error(f"操作失败：{str(e)}")
-                return None
+                return []
 
     async def get_chat_message_by_user_id(self, user_id: int) -> List[ChatMessage]:
         async with AsyncSessionLocal() as db:
@@ -71,7 +71,7 @@ class ChatMessageOperator:
                 return chat_message
             except Exception as e:
                 logger.error(f"操作失败：{str(e)}")
-                return None
+                return []
 
     async def get_dialog_history(
         self, user_id, session_id, current_id
@@ -85,7 +85,7 @@ class ChatMessageOperator:
                 return chat_message
             except Exception as e:
                 logger.error(f"获取历史上下文失败：{e}")
-                return None
+                return []
 
     async def update_by_id(self, id: int, update_data: dict) -> bool:
         async with AsyncSessionLocal() as db:
@@ -113,6 +113,7 @@ class BuildChatMessage:
         status: str | None = None,
         message_type: int | None = None,
         content: str | None = None,
+        files: list[str] | None = None,
         llm_refer_data: dict = None,
         llm_refer_data_id: dict = None,
         user_rating: int | None = None,
@@ -131,6 +132,13 @@ class BuildChatMessage:
         msg.status = status
         msg.message_type = message_type
         msg.content = content
+        files = files or []
+        urls = []
+        for url in files:
+            if not url.startswith("http", "https"):
+                logger.warning(f"用户({user_id})上传的文件路径错误(非http/https)：{url}")
+            urls.append(url)
+        msg.files = urls
         msg.llm_refer_data = load_json(llm_refer_data)
         msg.llm_refer_data_id = load_json(llm_refer_data_id)
         msg.user_rating = user_rating
