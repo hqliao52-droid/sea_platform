@@ -1,7 +1,7 @@
 from fastapi import UploadFile
 from pathlib import Path
 
-from app.utils.file_utils import FileUtils
+from app.utils.file_utils import FileTooLargeError, FileUtils
 from app.utils.qrcode_utils import QRCodeUtils
 from app.utils.log import logger
 
@@ -11,10 +11,12 @@ class FileService:
     ANDROID_APK_NAME = "sea_platform_latest.apk"
 
     @staticmethod
-    async def upload_file(file: UploadFile) -> dict:
-        """上传文件"""
+    async def upload_file(file: UploadFile, *, max_size: int | None = None) -> dict:
+        """上传文件，超限时由调用方处理 FileTooLargeError。"""
         try:
-            url = await FileUtils.save_file(file)
+            url = await FileUtils.save_file(file, max_size=max_size)
+        except FileTooLargeError:
+            raise
         except Exception as e:
             # 用 opt(exception=True) 而不是 logger.error(e)：
             # 前者保留完整堆栈，后者只剩一行错误字符串，线上根本定位不到位置

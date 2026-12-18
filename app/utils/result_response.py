@@ -5,7 +5,6 @@ from pydantic import BaseModel, ValidationError
 T = TypeVar("T")
 
 
-# 对应 Java 的 ResultCode 枚举
 class ResultCode(Enum):
     SUCCESS = ("200", "成功")
     PARAM_ERROR = ("400", "参数异常")
@@ -26,7 +25,9 @@ class ResultCode(Enum):
 
     MSG_NOT_EXIST_ERROR = ("6001", "消息不存在")
 
-    JSON_ERROR = ("6000", "JSON解析错误")
+    JSON_ERROR = ("6002", "JSON解析错误")
+
+    FILE_ANALYSIS_ERROR = ("6003", "文件解析错误")
 
     def __init__(self, code: str, msg: str | list):
         self.code = code
