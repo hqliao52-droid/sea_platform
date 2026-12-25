@@ -14,13 +14,12 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from app.factory.agent.agent_factory import AgentFactory
 from app.factory.callback.langfuse_callback import set_langfuse_client, get_trace_id
 from app.factory.tools.saved_news import search_saved_news, check_news_length_or_summary
-from app.utils.utils import load_json
 from app.config.llm_config import llm_config
 from app.config.redis_config import redis_client
 from app.rag.prompt.agent_prompt import prompt as agent_prompt
-from app.schemas.request.chat_request import ChatRequest
 from app.schemas.enum.ai_status import AIStatus, Role, MsgType
 from app.schemas.chat_message.chat_message import ChatMsg
+from app.schemas.file.file_schema import FileSchema
 from app.services.chat_message_service import ChatMessageOperator, BuildChatMessage
 from app.services.chat_session_service import ChatSessionOperator
 from app.services.news_detail_service import NewsDetailOperator
@@ -28,6 +27,7 @@ from app.models.chat_message import ChatMessage
 from app.models.user_model import UserModel
 from app.models.news_details_model import NewsDetail
 from app.utils.log import logger
+from app.utils.utils import load_json
 from app.utils.utils import extract_content_stream, generate_id, SSEEvent
 
 class AIService:
@@ -38,15 +38,17 @@ class AIService:
         self.chat_session_operator = ChatSessionOperator()
         self.langfuse_handler = [set_langfuse_client()]
 
-    async def build_history(self, user_query: str | None, files: list[str] | None) -> list:
+    async def build_history(self, user_query: str | None, files: list[FileSchema] | None) -> list:
         history_messages = []
         if user_query:
             history_messages.append(HumanMessage(content=user_query))
         file_urls = []
         for file in (files or []):
-            if not file.startswith(("http://", "https://")):
+            if not file.file_url.startswith(("http://", "https://")):
                 raise ValueError("文件地址格式错误")
-            file_urls.append({"type": "image_url", "image_url": {"url": file}})
+            if not file.content_type.startswith("image/"):
+                raise ValueError("文件类型错误, 目前仅支持图片文件")
+            file_urls.append({"type": "image_url", "image_url": {"url": file.file_url}})
         if file_urls:
             history_messages.append(HumanMessage(content=file_urls))
         return history_messages
@@ -103,6 +105,7 @@ class AIService:
             trace_id = generate_id(is_32bit=True)
             await redis_client.set_trace_id(request.user_id, session.id, trace_id)
 
+        file_urls = [item.file_url for item in request.files]
         user_msg = await chat_msg.insert_chat_message(
             build_msg.build_msg_data(
                 session_id=session_id,
@@ -110,7 +113,7 @@ class AIService:
                 user_id=request.user_id,
                 message_type=MsgType.USER.value,
                 content=request.query,
-                files=request.files,
+                files=file_urls,
                 llm_refer_data_id=request.news_ids,
                 llm_refer_data=request.news_titles,
                 status=AIStatus.DONE.value

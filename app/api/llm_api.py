@@ -7,7 +7,6 @@ from app.utils.log import logger
 from app.models.user_model import UserModel
 from app.utils.utils import SSEStream
 from app.schemas.chat_message.chat_message import ChatMsg
-from app.schemas.request.chat_request import ChatRequest
 from app.services.chat_session_service import ChatSessionOperator
 
 router = APIRouter()

@@ -19,7 +19,7 @@ class FileConfig:
     OTHER_DIR = ATTACH_DIR / "others"
     APP_DIR = ATTACH_DIR / "apps"
     ANDROID_APK_NAME = "sea_platform_latest.apk"
-    IOS_APK_NAME = None
+    IOS_APK_NAME = ""
 
     # 访问host(生产环境需域名)
     FILE_HOST = f"http://{settings.SERVER_HOST}:{settings.SERVER_PORT}"

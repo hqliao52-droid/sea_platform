@@ -1,5 +1,6 @@
 import time
 import os
+import mimetypes
 
 from fastapi import APIRouter, UploadFile, File, Depends
 
@@ -11,6 +12,7 @@ from app.utils.file_utils import (
     MAX_AVATAR_SIZE,
     AVATAR_SIZE_ERROR,
     FileTooLargeError,
+    FileUtils,
     sniff_image_mime,
 )
 from app.utils.log import logger
@@ -19,7 +21,7 @@ from app.core.user_deps import get_current_user
 router = APIRouter()
 
 
-@router.post("/upload_file")
+@router.post("/upload_file", response_model=Result)
 async def upload_file(
     file: UploadFile = File(...),
     user_info: UserModel = Depends(get_current_user),
@@ -32,12 +34,33 @@ async def upload_file(
         file.content_type,
     )
 
+    # 安装包由部署侧放置（下载接口走 settings.APK_PATH），不允许用户上传；
+    # 也避免 get_file_type 判成 "apps" 后 get_save_dir 无此键而 KeyError。
+    if FileUtils.get_file_type(file.filename or "") == "apps":
+        logger.warning(
+            "上传拒绝(安装包) | user={} | filename={!r}",
+            user_info.username, file.filename,
+        )
+        return Result.error(ResultCode.PARAM_ERROR, "不支持上传安装包文件")
+
+    # content_type 以内容为准：图片用魔数嗅探，其余按扩展名推断，
+    # 不再原样回传客户端声明值。读 12 字节后复位，保证后续保存读到完整内容。
+    head = await file.read(12)
+    await file.seek(0)
+    sniffed = sniff_image_mime(head)
+    content_type = (
+        sniffed
+        or mimetypes.guess_type(file.filename or "")[0]
+        or file.content_type
+        or "application/octet-stream"
+    )
+
     start = time.perf_counter()
     result = await FileService().upload_file(file)
     cost_ms = (time.perf_counter() - start) * 1000
 
-    # FileService 内部会把异常吞成 {"url": None, "message": ...} 并原样返回，
-    # 这里必须显式把失败打成 WARNING，否则接口看起来永远是成功的
+    # FileService 内部会把异常吞成 {"url": None, "message": ...}；
+    # 失败必须返回错误码，且不外泄内部异常文本，细节只留在服务端日志。
     if not result.get("url"):
         logger.warning(
             "上传失败 | user={} | filename={!r} | 耗时 {:.1f}ms | reason={}",
@@ -46,19 +69,19 @@ async def upload_file(
             cost_ms,
             result.get("message"),
         )
-    else:
-        logger.info(
-            "上传完成 | user={} | filename={!r} | 耗时 {:.1f}ms | url={}",
-            user_info.username,
-            file.filename,
-            cost_ms,
-            result.get("url"),
-        )
-    result = {**result, "content_type": file.content_type}
-    return Result.success(result)
+        return Result.error(ResultCode.SYSTEM_ERROR, "文件上传失败，请稍后重试")
+
+    logger.info(
+        "上传完成 | user={} | filename={!r} | 耗时 {:.1f}ms | url={}",
+        user_info.username,
+        file.filename,
+        cost_ms,
+        result.get("url"),
+    )
+    return Result.success({**result, "content_type": content_type})
 
 # 注册时的头像上传，新用户没有token
-@router.post("/register/upload_file")
+@router.post("/register/upload_file", response_model=Result)
 async def register_upload_file(file: UploadFile = File(...)):
     logger.info(
         "上传开始 | filename={!r} | content_type={}",
@@ -131,7 +154,7 @@ async def register_upload_file(file: UploadFile = File(...)):
     return Result.success({**result, "content_type": sniffed})
 
 
-@router.get("/download/app/latest")
+@router.get("/download/app/latest", response_model=Result)
 async def get_app_download_url():
     """
     返回最新 APK 下载地址（JSON）
@@ -143,13 +166,13 @@ async def get_app_download_url():
         android_qrcode = await FileService.android_generate_qrcode()
     except Exception as e:
         return Result.error(
-            ResultCode.FILE_NOT_FOUND, msg=f"Android安装部未找到{str(e)}"
+            ResultCode.FILE_NOT_FOUND, msg=f"Android安装包未找到{str(e)}"
         )
 
-    ios = None
+    ios_file = None
     ios_qrcode = None
     try:
-        ios = FileService.get_ios_download_url()
+        ios_file = FileService.get_ios_download_url()
         ios_qrcode = await FileService.ios_generate_qrcode()
     except Exception as e:
         return Result.error(ResultCode.FILE_NOT_FOUND, msg=f"IOS安装包未找到{str(e)}")
@@ -159,7 +182,12 @@ async def get_app_download_url():
         "url": android_file,
         "qrcode": android_qrcode,
     }
-    ios_url = {"platform": "ios", "version": "latest", "url": ios, "qrcode": ios_qrcode}
+    ios_url = {
+        "platform": "ios", 
+        "version": "latest", 
+        "url": ios_file, 
+        "qrcode": ios_qrcode
+    }
     result = {"android": android_url, "ios": ios_url}
     return Result.success(result)
 

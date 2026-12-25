@@ -2,6 +2,8 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 
+from app.schemas.file.file_schema import FileSchema
+
 
 class ChatMessageSchema(BaseModel):
     """聊天消息模型"""
@@ -41,7 +43,7 @@ class ChatMsg(BaseModel):
     session_id: Optional[int] = None
     news_ids: Optional[List[int]] = None
     news_titles: Optional[List[str]] = None
-    files: Optional[List[str]] = None
+    files: Optional[List[FileSchema]] = []
 
 
 class WSChatMsg(ChatMsg):
