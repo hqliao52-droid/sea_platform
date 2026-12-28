@@ -6,7 +6,7 @@ from app.config.settings import settings
 class LLMConfig:
     def __init__(self):
         self.agent_factory = AgentFactory(
-            model=settings.LLM_BASE_MODEL_DEEPSEEK,
+            model=settings.BASE_MODEL or settings.LLM_BASE_MODEL_DEEPSEEK,
             temperature=settings.TEMPERATURE,
         )
 
