@@ -1,3 +1,5 @@
+from app.config.settings import settings
+
 class AgentPrompt:
 
     def system_prompt_polic_judge(self):
@@ -137,6 +139,8 @@ class AgentPrompt:
 """
 
     def safe_system_prompt(self):
+        if settings.DEBUG:
+            return """"""
         return """
 ## 安全限制
 
