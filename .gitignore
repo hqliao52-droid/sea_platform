@@ -34,3 +34,5 @@ htmlcov/
 # 用户上传/运行时产物：目录保留（.gitkeep 占位），内容一律不追踪
 attach/*
 !attach/.gitkeep
+
+settings.yaml
