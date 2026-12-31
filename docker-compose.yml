@@ -186,8 +186,9 @@ services:
       PG_PASSWORD: ${PG_PASSWORD:-postgres}
       PG_DB: ${PG_DB:-postgres}
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     command: python worker/rss_result_execute_worker.py
     restart: always
     deploy:

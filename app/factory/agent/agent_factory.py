@@ -106,6 +106,7 @@ class AgentFactory(BaseFactory):
             # 兼容旧接口
             kwargs["streaming"] = _vars.get("streaming")
 
+        logger.info("Using Model: {self.model}")
         if "deepseek" in self.model.lower():
             from langchain_deepseek import ChatDeepSeek
 
@@ -114,7 +115,6 @@ class AgentFactory(BaseFactory):
                 (DeepSeekReasoningContentMixin, ChatDeepSeek),
                 {},
             )(**kwargs)
-        logger.info("Using Model: {self.model}")
         return ChatOpenAI(**kwargs)
 
 

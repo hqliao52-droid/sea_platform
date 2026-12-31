@@ -109,12 +109,23 @@ async def news_execute(entry: dict, llm_result, llm_json):
             news_detail.origin_entry = entry
             news_detail.published_at = to_datetime(entry.get("published_at"))
 
-            full_context = await fetch_full_text(entry.get("url") or entry.get("link"))
-            news_detail.in_full_page = (
-                full_context.get("content")
-                if full_context.get("status") == "success"
-                else None
-            )
+            detail_url = entry.get("url") or entry.get("link")
+            try:
+                full_context = await fetch_full_text(detail_url)
+            except Exception as e:
+                # 全文抓取是增强信息，任何异常都不能阻断 news_detail 写入；
+                # in_full_page 留空，后续可按 in_full_page IS NULL 补抓
+                full_context = {"status": "fail", "content": str(e)}
+                logger.warning(f"全文抓取异常，跳过正文写入详情：{detail_url} | {e}")
+
+            if full_context.get("status") == "success":
+                news_detail.in_full_page = full_context.get("content")
+            else:
+                news_detail.in_full_page = None
+                logger.warning(
+                    f"全文抓取失败，仍写入详情（in_full_page 置空）：{detail_url} | "
+                    f"{full_context.get('content')}"
+                )
 
             obj = await news_detail_operator.insert_news_detail(news_detail)
 

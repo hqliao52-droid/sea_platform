@@ -343,7 +343,7 @@ curl http://localhost:8000/health
 
 ### Docker 网络注意
 
-Compose 只覆盖了部分连接变量（如 `PG_HOST`、`PG_PORT` 会被改成容器内地址），但 **Redis / RabbitMQ 的 host、port、队列名仍取自 `.env`**。因此：
+`worker` 服务在编排里已显式改为容器内地址（`RABBITMQ_HOST=rabbitmq`、`RABBITMQ_PORT=5672`，凭据为 `RABBITMQ_DEFAULT_USER` / `RABBITMQ_DEFAULT_PASSWORD`），不再受 `.env` 的 `RABBITMQ_HOST` / `RABBITMQ_PORT` 影响；`api` 服务的 Redis / RabbitMQ host、port、队列名仍取自 `.env`。因此：
 
 - 容器内运行时，`REDIS_HOST` / `RABBITMQ_HOST` 应指向服务名（`redis` / `rabbitmq`），端口应为容器内端口（`6379` / `5672`）；
 - 本地裸跑时则应指向宿主机地址与映射端口；
