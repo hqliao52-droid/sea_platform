@@ -18,6 +18,7 @@ from app.factory.subagents.subagents_factory import SubagentFactory
 from app.factory.backend.backend_factory import BackendFactory
 from app.services.chat_session_service import ChatSessionOperator
 from app.rag.prompt.agent_prompt import prompt as agent_prompt
+from app.utils.log import logger
 
 
 chat_session_operator = ChatSessionOperator()
@@ -113,6 +114,7 @@ class AgentFactory(BaseFactory):
                 (DeepSeekReasoningContentMixin, ChatDeepSeek),
                 {},
             )(**kwargs)
+        logger.info("Using Model: {self.model}")
         return ChatOpenAI(**kwargs)
 
 

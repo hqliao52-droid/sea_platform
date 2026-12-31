@@ -1,0 +1,141 @@
+# Sea Platform 配置示例
+#
+# 使用方式：
+#   1. 复制本文件为 settings.yaml。
+#   2. 将 CHANGE_ME_*、127.0.0.1、example.com 等占位值替换为真实配置。
+#   3. 不要把包含真实密钥的 settings.yaml 提交到版本库。
+#
+# 说明：当前应用通过 app/config/settings.py 从 .env 加载配置（见 .env.example）；
+# 本文件保留原 settings.yaml 的结构，供参考或供读取该文件的部署方式使用。
+
+system:
+  host: 127.0.0.1
+  port: 8000
+  debug: true
+  rss:
+    scheduler_enabled: false
+
+db:
+  pg:
+    host: 127.0.0.1
+    port: 15433
+    user: postgres
+    password: CHANGE_ME_PG_PASSWORD
+    db_name: sea_data
+    pg_schema: platform_center
+
+  redis:
+    host: 127.0.0.1
+    port: 6380
+    password: CHANGE_ME_REDIS_PASSWORD
+
+  qdrant:
+    host: 127.0.0.1
+    port: 6333
+    api_key: CHANGE_ME_QDRANT_API_KEY
+
+rabbit_mq:
+  name: sea_rabbitmq
+  host: 127.0.0.1
+  port: 5673
+  default_user: CHANGE_ME_RABBITMQ_USER
+  default_password: CHANGE_ME_RABBITMQ_PASSWORD
+
+jwt:
+  # 建议用 openssl rand -base64 32 生成足够长的随机密钥
+  secret_key: CHANGE_ME_JWT_SECRET_KEY
+  access_token_expire_minutes: 15
+  algorithm: HS256
+
+smtp:
+  # 按邮箱服务商填写，如 smtp.126.com、smtp.qq.com
+  host: smtp.example.com
+  user: your_email@example.com
+  port: 465
+  from: your_email@example.com
+  # 邮箱 SMTP 授权码，不是邮箱登录密码
+  password: CHANGE_ME_SMTP_AUTH_CODE
+
+log:
+  dir: logs
+
+models:
+  profiles:
+    grok-4.7:
+      provider: custom
+      display_name: grok-4.7
+      base_model: grok-4.7
+      api_key: CHANGE_ME_GROK_API_KEY
+      base_url: https://llm-gateway.example.com/v1
+      temperature: 0.9
+      time_out: 180.0
+      top_p: 0.9
+      thinking_enabled: false
+      reasoning_effort: high
+      metadata: {}
+      prompt: |-
+        You are a helpful assistant.
+
+    deepseek:
+      provider: custom
+      display_name: deepseek-flash
+      base_model: deepseek-flash
+      api_key: CHANGE_ME_DEEPSEEK_API_KEY
+      base_url: https://api.deepseek.com
+      temperature: 0.9
+      time_out: 180.0
+      top_p: 0.9
+      thinking_enabled: false
+      reasoning_effort: high
+      metadata: {}
+      prompt: |-
+        You are a helpful assistant.
+
+  selector:
+    profiles_enabled: [grok-4.7, deepseek]
+
+  runtime:
+    prompt: 你是一个生产级 Harness Agent。你需要根据用户问题给出清晰、可靠、可执行的回答。
+    middlewares:
+      backend:
+        enabed: true
+        name: windows_filesystem_shell
+      pii:
+        # pii: 检查输入,输出或工具结果中的敏感信息, 并按规则脱敏阻断或变换
+        enabled: true
+        rules: [{"type":"SSN","detector":"regex","strategy":"REDACT"}, {"type":"EMAIL","detector":"presidio","strategy":"MASK"}]
+        source: langchain
+      context_editing:
+        enabled: true
+        source: sea-langchain
+        # token 估算方式；approximate 为近似统计，model 为按模型统计
+        token_count_method: approximate
+        # 达到该 tokens 时触发清理
+        clear_tool_uses_trigger: 100000
+        # 触发后至少清理的 token 数；0 表示由中间件自行决定
+        clear_tool_uses_clear_at_least: 0
+        # 保留最近多少个工具调用结果
+        clear_tool_uses_keep: 3
+        # 是否同时清理工具入参
+        clear_tool_uses_inputs: xxx # true | false
+        # 不参与清理的工具名列表
+        clear_tool_uses_exclude_tools: []
+        # 被清理内容在上下文中的占位文本
+        clear_tool_uses_placeholders: "[CLEARED]"
+      filesystem:
+        enabled: true
+        root_path: "{workspace_root}"
+        use_ripgrep: true
+        max_file_size_mb: 10
+        source: sea-langchain
+      web_search:
+        enabled: true
+        provider:
+          name: tavily
+          api_key: CHANGE_ME_TAVILY_API_KEY
+
+baidu:
+  translate_app_id: CHANGE_ME_BAIDU_TRANSLATE_APP_ID
+  translate_secret_key: CHANGE_ME_BAIDU_TRANSLATE_SECRET_KEY
+
+apk_path: https://downloads.example.com/sea_platform/sea_platform_v1.2.0.apk
