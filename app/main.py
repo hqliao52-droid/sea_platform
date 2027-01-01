@@ -43,13 +43,23 @@ async def lifespan(app: FastAPI):
             
             if not scheduler.running:
                 scheduler.start()
-            asyncio.create_task(spider_rss())
+
+            async def _initial_sync_rss_sources():
+                try:
+                    await spider_rss()
+                except Exception as e:
+                    logger.exception(f"首次同步 RSS 源失败：{e}")
+
+            asyncio.create_task(_initial_sync_rss_sources())
             scheduler.add_job(
-                spider_rss, 
-                'interval', 
-                minutes=30, 
+                spider_rss,
+                "interval",
+                minutes=30,
                 id="sync_rss_sources_job",
-                replace_existing=True
+                replace_existing=True,
+                coalesce=True,
+                max_instances=1,
+                misfire_grace_time=300,
             )
             logger.info("定时任务已启动")
         except Exception as e:

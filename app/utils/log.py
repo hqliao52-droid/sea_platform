@@ -1,3 +1,5 @@
+import inspect
+import logging
 import sys
 from pathlib import Path
 from datetime import date
@@ -6,6 +8,35 @@ from loguru import logger as loguru_logger
 from app.config.settings import BASE_DIR, settings
 
 __all__ = ["logger"]
+
+
+class _InterceptHandler(logging.Handler):
+    """把标准库 logging 的记录转发到 loguru（用于 APScheduler 等第三方库）。
+
+    APScheduler 使用标准库 logging，默认只写到进程 stderr，不会进入 loguru 的
+    控制台/日志文件/error 文件。不桥接的话，定时任务里的异常在 logs/ 下完全看不到。
+    """
+
+    def emit(self, record: logging.LogRecord):
+        try:
+            level = loguru_logger.level(record.levelname).name
+        except ValueError:
+            level = record.levelno
+
+        # 找到真正的调用栈深度，避免日志里显示成 _InterceptHandler 自己
+        frame, depth = inspect.currentframe(), 0
+        while frame:
+            filename = frame.f_code.co_filename
+            is_logging = filename == logging.__file__
+            is_frozen = "importlib" in filename and "_bootstrap" in filename
+            if depth > 0 and not (is_logging or is_frozen):
+                break
+            frame = frame.f_back
+            depth += 1
+
+        loguru_logger.opt(depth=depth, exception=record.exc_info).log(
+            level, record.getMessage()
+        )
 
 
 def _console_sink():
@@ -133,6 +164,14 @@ class LoguruLoggerManager:
             backtrace=True, 
             diagnose=True
         )
+
+        # 把 APScheduler 的标准库日志桥接到 loguru：
+        # 任务错过触发（missed）、执行异常（raised an exception）、成功执行等都会
+        # 进入控制台和 logs/ 下的日志文件，不再只停留在容器 stderr。
+        apscheduler_logger = logging.getLogger("apscheduler")
+        apscheduler_logger.handlers = [_InterceptHandler()]
+        apscheduler_logger.setLevel(logging.INFO)
+        apscheduler_logger.propagate = False
 
     def _add_trace_context(self, record):
         """为日志记录添加trace上下文"""

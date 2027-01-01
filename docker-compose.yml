@@ -26,7 +26,9 @@ services:
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_PASS: ${RABBITMQ_DEFAULT_PASSWORD}
       QDRANT_API_KEY: ${QDRANT_API_KEY}
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+    # 注意：APScheduler 的内存调度器在 lifespan 中启动，每个 uvicorn worker 都会各跑一份。
+    # 用 --workers 1 避免同一批 RSS 源被重复调度、重复抓取（多 worker 需要把调度器拆成独立进程）。
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
     restart: always
     deploy:
       resources:
