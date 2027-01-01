@@ -32,7 +32,7 @@ async def crawl_all_rss_sources(url):
             "is_policy": 0,
             "ai_json_output": "",
         }
-        logger.info(entry)
+        logger.info("获取到的信息：%s", entry[:50])
         news_list.append(news)
         await mq_client.publish(news)
     return news_list

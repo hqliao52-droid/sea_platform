@@ -18,9 +18,10 @@ from app.models.news_details_model import NewsDetail
 from app.models.article_storage import ArticleStorage as ArticleStorageModel
 from app.schemas.category.category import categoryBase
 
-news_detail_operator = NewsDetailOperator()
 
 async def news_execute(entry: dict, llm_result, llm_json):
+    news_detail_operator = NewsDetailOperator()
+
     logger.info(f"是否政策：{llm_result}")
     logger.info(f"AI 输出：{llm_json}")
 
@@ -189,7 +190,7 @@ async def handle_message(message):
 
 async def worker():
     mq_client = MQClient()
-    print("Worker 启动成功，开始消费消息...")
+    logger.info("Worker 启动成功，开始消费消息...")
 
     async def handle(message):
         await handle_message(message)
